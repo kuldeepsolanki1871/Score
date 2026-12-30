@@ -99,6 +99,8 @@ img{width:112px;height:112px;object-fit:cover;border-radius:50%}
 .badge{border:1px solid var(--line);border-radius:20px;padding:4px 10px;font-size:14px}
 .who{padding:8px 14px}.who.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .make{width:100%;background:#ffd23f;color:#14203a;font-weight:800;margin-bottom:8px}
+.ov{position:relative}.pc{position:absolute;top:10px;font-size:13px;font-weight:700}
+.pc.a{left:14px}.pc.b{right:14px}
 </style>
 </head>
 <body>
@@ -118,7 +120,7 @@ setTimeout(function () {
 </script>
 <script>
 // Paste your /exec link here
-var API = 'https://script.google.com/macros/s/AKfycbw71VfQQ_WQJuC2QQ4L7p-emtlVEBB-Hyq5VmwyUWpYSsGljP6QcKSvawMuQkKo6qyq/exec';
+var API = 'https://script.google.com/macros/s/AKfycbzlfihSzjtjsBTd4pEaqIviwTfBf-GfeoyRqM2sWSv9t1XyMl9wtbBSQwKTatSrAKGpmg/exec';
 function runner(ok, fail) {
   function send(fn, args) {
     fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
@@ -187,7 +189,7 @@ function dayCard(d) {
   return '<section><h2>' + nice(d) + ' · ' + team(view) + '</h2><div class="stats"><div><b>' + r.m + '</b>Matches</div><div class="win"><b>' + r.w +
     '</b>Won</div><div class="loss"><b>' + r.l + '</b>Lost</div></div><div class="chips">' +
     list.filter(function (m) { return m.teamA === view || m.teamB === view; }).map(function (m) { return wl(winner(m) === view); }).join('') +
-    '</div><p>' + (r.w === r.l ? 'Day tied' : '🏆 ' + team(view) + (r.w > r.l ? ' won the day' : ' lost the day')) + '</p></section>';
+    '</div><p>' + (r.w === r.l ? '🤝 Honours even today' : r.w > r.l ? '👑 ' + team(view) + ' ruled the court!' : '💪 ' + team(view) + ' will bounce back!') + '</p></section>';
 }
 function stat(p) {
   var r = rec(D.matches, sideOf(p.id)), mine = ordered().filter(sideOf(p.id));
@@ -412,7 +414,11 @@ function mark(i) {
 function overall() {
   if (pair().length < 2) return '';
   var w = pair().map(function (t) { return teamRec(D.matches, t.id).w; });
-  return '<section><h2>Overall matches</h2>' + vs(w, 'won') + '<div class="bar"><i style="flex:' + w[0] + '"></i><i style="flex:' + w[1] + '"></i></div></section>';
+  var pc = pair().map(function (t, i) {
+    var r = teamRec(D.matches, t.id);
+    return '<span class="pc ' + (i ? 'b' : 'a') + '">' + (r.m ? Math.round(r.w * 100 / r.m) : 0) + '%</span>';
+  }).join('');
+  return '<section class="ov">' + pc + '<h2>Overall matches</h2>' + vs(w, 'won') + '<div class="bar"><i style="flex:' + w[0] + '"></i><i style="flex:' + w[1] + '"></i></div></section>';
 }
 function render(quiet) {
   $('theme').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
