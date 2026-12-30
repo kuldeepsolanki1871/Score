@@ -106,7 +106,404 @@ img{width:112px;height:112px;object-fit:cover;border-radius:50%}
 <div id="msg" role="status"></div>
 <script>
 // Paste your /exec link here
-var API = 'https://script.google.com/macros/s/AKfycbzCuU4njd_CrVwxX53WwVgmVxkfHm3OZ1zzOwMcxRPhZukNyWh3wCX2-_0miDEehc2h/exec';
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volleyball Scorecard</title>
+<style>
+:root{--bg:#f2f6fc;--card:#fff;--fg:#0f1b33;--mute:#5d6b80;--line:#dbe4f0;--a:#1d5fd0;--b:#d24f10;--acc:#1d5fd0;color-scheme:light}
+:root.dark{--bg:#0d1422;--card:#162033;--fg:#eaf0fa;--mute:#9aa9c0;--line:#2a3852;--a:#72a7ff;--b:#ff9a62;--acc:#72a7ff;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:0 0 92px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;background:linear-gradient(135deg,#1d5fd0,#0c2f6e);color:#fff;}
+.top{background:linear-gradient(135deg,#1d5fd0,#0c2f6e);color:#fff;border-radius:0 0 22px 22px}
+.top header{background:none}
+#overall{max-width:600px;margin:12px auto 0;padding:0 12px}
+#overall section{margin:0;text-align:center;border-top:4px solid var(--acc)}
+.board{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-weight:700}
+.board b{display:block;font-size:46px;line-height:1.2}
+.board span{color:var(--mute);font-weight:400;font-size:13px}
+.bar{display:flex;height:10px;border-radius:9px;overflow:hidden;background:var(--line);margin:10px 0 6px}
+.bar i{background:var(--a)}.bar i+i{background:var(--b)}
+h1{margin:0;font-size:22px}
+h2{font-size:17px;margin:0 0 6px}
+main{max-width:600px;margin:12px auto;padding:0 12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+button{cursor:pointer}
+form{display:grid;gap:8px}
+form button{background:#ffd23f;border-color:#ffd23f;color:#14203a;font-weight:800}
+#theme{font-size:22px;background:#fff;color:#14203a;padding:8px 12px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;background:var(--card);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;padding:10px 2px;font-size:14px}
+nav button.on{background:#ffd23f;color:#14203a;font-weight:800}
+.vs{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700}
+.vs b{display:block;font-size:52px;line-height:1.25}
+.vs small{display:block;color:var(--mute);font-weight:400;font-size:15px}
+.a{color:var(--a)}.b{color:var(--b)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.link{border:0;background:none;padding:0;color:var(--acc);font-weight:600}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+img{width:112px;height:112px;object-fit:cover;border-radius:50%}
+.mute{color:var(--mute)}
+#load{position:fixed;inset:0;z-index:9;display:none;place-content:center;background:rgba(0,0,0,.25)}
+#load i{width:46px;height:46px;border:5px solid #dcecff;border-top-color:#1d5fd0;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pick{display:flex;flex-wrap:wrap;gap:6px 14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.adm h2{margin:-14px -14px 14px;padding:12px 14px;border-radius:17px 17px 0 0;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc)}
+.adm form{grid-template-columns:1fr 1fr;gap:10px}
+.adm form>*{grid-column:1/-1;min-width:0}
+.adm form>[name=date],.adm form>[name=time]{grid-column:auto}
+.adm input,.adm select,.adm textarea{width:100%;background:var(--bg)}
+.adm input:focus,.adm select:focus,.adm textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.adm label{font-size:14px;color:var(--mute)}
+.adm input[type=color]{height:46px;padding:4px}
+.adm input[type=checkbox]{width:18px;height:18px;vertical-align:-3px}
+.adm .pick{background:var(--bg)}
+.adm .pick label{color:var(--fg);font-size:15px;padding:4px 0}
+.adm form button{margin-top:4px;padding:14px}
+.adm table{font-size:14px}
+.adm table .link{color:#c62828;display:block}
+#msg{position:fixed;left:16px;right:16px;bottom:84px;text-align:center;font-weight:700}
+#msg span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats b{display:block;font-size:32px}
+.win{color:#11803f}.loss{color:#d32f2f}.center{text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:10px 0}
+.chip,.box{width:36px;height:36px;border-radius:9px;display:grid;place-content:center;font-style:normal;font-weight:800;padding:0}
+.box{width:48px;height:48px}.adm form .box{margin:0;padding:0;background:var(--bg);border-color:var(--line);color:var(--fg)}
+.chip.w,.adm form .box.W{background:#178a45;color:#fff;animation:pop .25s}.chip.l,.adm form .box.L{background:#d32f2f;color:#fff;animation:pop .25s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}
+.grid button{border:0;background:none;display:grid;justify-items:center;gap:6px;padding:4px}
+.dp{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--acc);display:inline-grid;place-content:center;font-size:28px;font-weight:800}
+.dp.big{width:140px;height:140px;font-size:56px}
+.in>section{animation:up .4s ease both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{50%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+.adm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:10px}
+.adm summary{cursor:pointer;padding:16px 0;font-weight:700;font-size:17px}
+.adm[open]{padding-bottom:14px}.adm[open] summary{color:var(--acc)}
+.person{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;margin:0}
+.adm .person{margin-top:4px}
+.person .dp{width:52px;height:52px;font-size:22px;flex:none}
+.person b,.person small{display:block}.person small{color:var(--mute);font-weight:400}
+.adm form .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adm form .tile{margin:0;padding:18px 8px;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
+.adm form .tile.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+.tile small{display:block;min-height:1.4em;font-weight:400}
+#boxes p{width:100%;text-align:center;margin:4px 0}
+.adm form .tab{margin:0;background:var(--bg);color:var(--fg);border:2px solid var(--line)}
+.adm form .tab.sel{border-color:var(--acc);color:var(--acc)}
+.box small{display:block;font-size:11px;line-height:1}
+.small{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.adm form .tm,.adm form .pl{margin:0;padding:8px 14px;background:var(--bg);color:var(--fg);border:2px solid var(--line);font-weight:600}
+.adm form .tm.a{border-color:var(--a)}.adm form .tm.b{border-color:var(--b)}
+.adm form .tm.a.sel,.adm form .pl.a{background:var(--a);border-color:var(--a);color:#fff}
+.adm form .tm.b.sel,.adm form .pl.b{background:var(--b);border-color:var(--b);color:#fff}
+.adm form .tab.a.sel{border-color:var(--a);color:var(--a)}.adm form .tab.b.sel{border-color:var(--b);color:var(--b)}
+</style>
+</head>
+<body>
+<div class="top"><header><h1 id="title">🏐 Volleyball</h1><button id="theme" onclick="theme()" aria-label="Theme badlein"></button></header></div><div id="overall"></div>
+<main id="main">Loading…</main>
+<nav id="nav"></nav>
+<div id="load"><i></i></div>
+<div id="msg" role="status"></div>
+<script>
+// Paste your /exec link here
+var API = 'PASTE_EXEC_URL_HERE';
+function runner(ok, fail) {
+  function send(fn, args) {
+    fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (!r.ok) throw new Error(r.error); return r.data; })
+      .then(ok, fail);
+  }
+  return {
+    withSuccessHandler: function (f) { return runner(f, fail); },
+    withFailureHandler: function (f) { return runner(ok, f); },
+    getData: function () { send('getData', []); },
+    admin: function (a, b, c) { send('admin', [a, b, c]); }
+  };
+}
+var google = { script: { run: runner() } };
+</script>
+<script>
+var D, page = 'Live', filter = '', who = '', pin = '', view = '', marks = [], opened = '', side = 0, squad = {};
+var $ = function (i) { return document.getElementById(i); };
+function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function byId(l, id) { return l.filter(function (x) { return x.id === id; })[0] || {}; }
+function team(id) { return esc(byId(D.teams, id).name); }
+function pair() {
+  var m = ordered().pop();
+  var p = m ? [m.teamA, m.teamB].map(function (id) { return byId(D.teams, id); }).filter(function (t) { return t.id; }) : [];
+  return p.length === 2 ? p.sort(function (a, b) { return D.teams.indexOf(a) - D.teams.indexOf(b); }) : D.teams.slice(0, 2);
+}
+function winner(m) { return m.win || (Number(m.scoreA) > Number(m.scoreB) ? m.teamA : m.teamB); }
+function rec(list, side) {
+  var p = list.filter(side), w = p.filter(function (m) { return winner(m) === side(m); }).length;
+  return { m: p.length, w: w, l: p.length - w };
+}
+function teamRec(list, id) { return rec(list, function (m) { return m.teamA === id || m.teamB === id ? id : ''; }); }
+function sideOf(id) {
+  return function (m) {
+    if (m.playersA.split(',').indexOf(id) >= 0) return m.teamA;
+    if (m.playersB.split(',').indexOf(id) >= 0) return m.teamB;
+    return '';
+  };
+}
+function ordered() { return D.matches.slice().sort(function (a, b) { return (a.date + a.time).localeCompare(b.date + b.time); }); }
+function dates() { return ordered().map(function (m) { return m.date; }).filter(function (d, i, a) { return a.indexOf(d) === i; }).reverse(); }
+function nice(d) { return esc(d.split('-').reverse().join('-')); }
+function wl(won) { return '<i class="chip ' + (won ? 'w">W' : 'l">L') + '</i>'; }
+function link(t, code) { return '<button class="link" onclick="' + code + '">' + t + '</button>'; }
+function options(list, first, sel) {
+  return (first ? '<option value="">' + first + '</option>' : '') + list.map(function (x) {
+    return '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name) + '</option>';
+  }).join('');
+}
+function avatar(p, big) {
+  var c = 'dp' + (big ? ' big' : '');
+  return p.photo ? '<img class="' + c + '" alt="" src="https://drive.google.com/thumbnail?sz=w300&id=' + encodeURIComponent(p.photo) + '">'
+    : '<span class="' + c + '">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span>';
+}
+function vs(values, label) {
+  return '<div class="vs">' + pair().map(function (t, i) {
+    return '<div class="' + (i ? 'b' : 'a') + '">' + esc(t.name) + '<b>' + values[i] + '</b><small>' + label + '</small></div>';
+  }).join('') + '</div>';
+}
+function viewPicker() {
+  return '<section><label>View as <select onchange="view=this.value;render()">' + options(D.teams, '', view) + '</select></label></section>';
+}
+function dayCard(d) {
+  var list = ordered().filter(function (m) { return m.date === d; }), r = teamRec(list, view);
+  return '<section><h2>' + nice(d) + ' · ' + team(view) + '</h2><div class="stats"><div><b>' + r.m + '</b>Matches</div><div class="win"><b>' + r.w +
+    '</b>Won</div><div class="loss"><b>' + r.l + '</b>Lost</div></div><div class="chips">' +
+    list.filter(function (m) { return m.teamA === view || m.teamB === view; }).map(function (m) { return wl(winner(m) === view); }).join('') +
+    '</div><p>' + (r.w === r.l ? 'Day tied' : '🏆 ' + team(view) + (r.w > r.l ? ' won the day' : ' lost the day')) + '</p></section>';
+}
+function stat(p) {
+  var r = rec(D.matches, sideOf(p.id)), mine = ordered().filter(sideOf(p.id));
+  return '<section class="center">' + avatar(p, true) + '<h2>' + esc(p.name) + '</h2><p class="mute">' + (p.jersey ? '#' + esc(p.jersey) + ' · ' : '') + (p.role ? esc(p.role) + ' · ' : '') + team(p.teamId) + '<br>' + esc(p.info) + '</p>' +
+    '<div class="stats"><div><b>' + r.m + '</b>Matches</div><div class="win"><b>' + r.w + '</b>Won</div><div class="loss"><b>' + r.l + '</b>Lost</div></div>' +
+    '<p>Win rate: <b>' + (r.m ? Math.round(r.w * 100 / r.m) : 0) + '%</b></p><h2>Last 10 matches</h2><div class="chips">' +
+    mine.slice(-10).map(function (m) { return wl(winner(m) === sideOf(p.id)(m)); }).join('') + '</div>' + link('Back to all players', "profile('')") + '</section>';
+}
+function playerList(action) {
+  return D.players.map(function (p) {
+    var sub = [p.jersey ? '#' + p.jersey : '', p.role, byId(D.teams, p.teamId).name].filter(Boolean).join(' · ');
+    return '<button type="button" class="person" onclick="' + action + '(\'' + p.id + '\')">' + avatar(p) + '<span><b>' + esc(p.name) + '</b><small>' + esc(sub) + '</small></span></button>';
+  }).join('') || '<p class="mute">No players yet.</p>';
+}
+function editPlayer(id) {
+  var s = $('playerPick');
+  s.value = id; fill(s);
+  s.form.scrollIntoView({ behavior: 'smooth' });
+}
+var views = {
+  Live: function () {
+    var d = dates()[0];
+    return d ? viewPicker() + dayCard(d) : '<section>No matches yet.</section>';
+  },
+  Result: function () {
+    return viewPicker() + '<section><input type="date" aria-label="Date" value="' + filter + '" onchange="filter=this.value;render()"> ' +
+      link('Show all', "filter='';render()") + '</section>' +
+      (dates().filter(function (d) { return !filter || d === filter; }).map(dayCard).join('') || '<section>No matches on this date.</section>');
+  },
+  Stats: function () {
+    if (who) return stat(byId(D.players, who));
+    var dayWins = pair().map(function (t) {
+      return dates().filter(function (d) {
+        var r = teamRec(D.matches.filter(function (m) { return m.date === d; }), t.id);
+        return r.w > r.l;
+      }).length;
+    });
+    return '<section>' + vs(dayWins, 'days won') + '</section><section><h2>Players</h2>' + playerList('profile') + '</section>';
+  },
+  Admin: function () {
+    if (!pin) return '<section><form onsubmit="login(event)"><input type="password" name="pin" inputmode="numeric" placeholder="Admin PIN" required><button>Unlock</button></form></section>';
+    var card = function (title, body) { return '<details class="adm"' + (opened === title ? ' open' : '') + ' ontoggle="toggled(this,\'' + title + '\')"><summary>' + title + '</summary>' + body + '</details>'; };
+    var form = function (kind, body, button, id) { return '<form' + (id ? ' id="' + id + '"' : '') + ' onsubmit="send(event,\'' + kind + '\')">' + body + '<button>' + button + '</button></form>'; };
+    var last = ordered().pop() || {}, c = D.settings || {};
+    marks = [];
+    side = 0;
+    squad = toSquad(last);
+    var seen = {}, saved = ordered().reverse().filter(function (m) { var k = m.batch || m.id; return seen[k] ? false : (seen[k] = true); });
+    return card('➕ Match results', form('bulk',
+        '<input type="hidden" name="replace"><input type="date" name="date" required>' +
+        '<div id="tabs" class="teams"></div>' +
+        '<input type="number" min="1" max="50" id="total" placeholder="Total matches today" oninput="boxes(this.value)" required><div id="boxes" class="chips"></div>' + '<input type="hidden" name="teamA" value="' + esc(last.teamA) + '"><input type="hidden" name="teamB" value="' + esc(last.teamB) + '"><div id="squad"></div>', 'Save matches', 'matchForm')) +
+      card('👥 Team', form('team', '<select name="id">' + options(D.teams, 'New team') + '</select><input name="name" placeholder="Team name" required>', 'Save team', 'teamForm') +
+        D.teams.map(function (t) { return '<div class="row"><span>' + esc(t.name) + '</span><span>' + link('Edit', "editTeam('" + t.id + "')") + ' &nbsp; ' + link('Delete', "delTeam('" + t.id + "')") + '</span></div>'; }).join('')) +
+      card('🧑 Player', form('player', '<select id="playerPick" name="id" onchange="fill(this)">' + options(D.players, 'New player') + '</select><input name="name" placeholder="Player name" required>' +
+        '<input name="jersey" inputmode="numeric" placeholder="Jersey number"><input name="role" placeholder="Role (Setter, Attacker, Libero)"><select name="teamId" required>' + options(D.teams, 'Select team') + '</select><textarea name="info" placeholder="Other details (age etc.)"></textarea><label>Photo <input type="file" name="photo" accept="image/*"></label>', 'Save player') + playerList('editPlayer')) +
+      card('📋 Saved entries', saved.map(function (m) {
+        var g = m.batch ? D.matches.filter(function (x) { return x.batch === m.batch; }) : [m], a = teamRec(g, m.teamA);
+        return '<div class="row"><span>' + nice(m.date) + ' · ' + team(m.teamA) + ' ' + a.w + ' - ' + a.l + ' ' + team(m.teamB) + '</span>' + '<span>' + link('Edit', "editMatch('" + (m.batch || m.id) + "')") + ' &nbsp; ' + link('Delete', "delMatch('" + (m.batch || m.id) + "')") + '</span>' + '</div>';
+      }).join('')) +
+      card('⚙️ Settings', form('settings', '<label>App name<input name="title" value="' + esc(c.title || 'Volleyball') + '" required></label>' +
+        '<label>Team 1 colour<input type="color" name="colorA" value="' + esc(c.colorA || '#1d5fd0') + '"></label><label>Team 2 colour<input type="color" name="colorB" value="' + esc(c.colorB || '#d24f10') + '"></label>', 'Save settings')) + '<p class="mute center">Script version: ' + esc(D.v || 'old') + '</p>';
+  }
+};
+function toggled(el, title) {
+  if (el.open) {
+    opened = title;
+    Array.prototype.forEach.call(document.querySelectorAll('details.adm'), function (x) { if (x !== el) x.open = false; });
+  } else if (opened === title) opened = '';
+}
+function flip(v) { return v === 'W' ? 'L' : v === 'L' ? 'W' : ''; }
+function boxes(n) {
+  n = Math.min(Math.max(parseInt(n, 10) || 0, 0), 50);
+  while (marks.length < n) marks.push('');
+  marks.length = n;
+  var e = ($('matchForm') || {}).elements || {};
+  var tabs = [e.teamA, e.teamB].map(function (x, i) {
+    return '<button type="button" class="tab ' + (i ? 'b' : 'a') + (i === side ? ' sel' : '') + '" onclick="showSide(' + i + ')">' + (team(x && x.value) || 'Team ' + (i + 1)) + '</button>';
+  }).join('');
+  var shown = marks.map(function (v) { return side ? flip(v) : v; });
+  var count = function (k) { return shown.filter(function (v) { return v === k; }).length; };
+  $('tabs').innerHTML = tabs;
+  drawSquad();
+  $('boxes').innerHTML = n ? shown.map(function (v, i) {
+    return '<button type="button" class="box ' + v + '" onclick="mark(' + i + ')">' + (i + 1) + (v ? '<small>' + v + '</small>' : '') + '</button>';
+  }).join('') + '<p>Won ' + count('W') + ' · Lost ' + count('L') + '</p>' : '';
+}
+function toSquad(m) {
+  var q = {};
+  String(m.playersA || '').split(',').forEach(function (id) { if (id) q[id] = 0; });
+  String(m.playersB || '').split(',').forEach(function (id) { if (id) q[id] = 1; });
+  return q;
+}
+function drawSquad() {
+  var e = ($('matchForm') || {}).elements || {};
+  var ids = [e.teamA && e.teamA.value, e.teamB && e.teamB.value];
+  $('squad').innerHTML = '<p class="mute">Tap a team, then tap its players.</p><div class="small">' + D.teams.map(function (t) {
+    var i = ids.indexOf(t.id);
+    return '<button type="button" class="tm ' + (i === 0 ? 'a' : i === 1 ? 'b' : '') + (i === side ? ' sel' : '') + '" onclick="useTeam(\'' + t.id + '\')">' + esc(t.name) + '</button>';
+  }).join('') + '</div><div class="small">' + D.players.map(function (p) {
+    var i = squad[p.id];
+    return '<button type="button" class="pl ' + (i === 0 ? 'a' : i === 1 ? 'b' : '') + '" onclick="usePlayer(\'' + p.id + '\')">' + (i === undefined ? '' : '✓ ') + esc(p.name) + '</button>';
+  }).join('') + '</div>';
+}
+function useTeam(id) {
+  var e = $('matchForm').elements, a = e.teamA, b = e.teamB;
+  if (a.value === id) side = 0;
+  else if (b.value === id) side = 1;
+  else if (!a.value) { a.value = id; side = 0; }
+  else if (!b.value) { b.value = id; side = 1; }
+  else (side ? b : a).value = id;
+  boxes(marks.length);
+}
+function usePlayer(id) {
+  if (squad[id] === side) delete squad[id];
+  else squad[id] = side;
+  drawSquad();
+}
+function showSide(i) { side = i; boxes(marks.length); }
+function mark(i) {
+  marks[i] = marks[i] ? flip(marks[i]) : (side ? 'L' : 'W');
+  boxes(marks.length);
+}
+function overall() {
+  if (pair().length < 2) return '';
+  var w = pair().map(function (t) { return teamRec(D.matches, t.id).w; });
+  return '<section><h2>Overall matches</h2>' + vs(w, 'won') + '<div class="bar"><i style="flex:' + w[0] + '"></i><i style="flex:' + w[1] + '"></i></div></section>';
+}
+function render(quiet) {
+  $('theme').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+  $('nav').innerHTML = ['Live', 'Result', 'Stats', 'Admin'].map(function (n) {
+    return '<button class="' + (n === page ? 'on' : '') + '" onclick="go(\'' + n + '\')">' + n + '</button>';
+  }).join('');
+  if (!D) return;
+  if (D.v !== 4) note('Apps Script is old: paste new Code.gs and deploy a New version');
+  var c = D.settings || {}, st = document.documentElement.style;
+  if (c.colorA) st.setProperty('--a', c.colorA);
+  if (c.colorB) st.setProperty('--b', c.colorB);
+  if (c.title) { document.title = c.title; $('title').textContent = '🏐 ' + c.title; }
+  if (!byId(D.teams, view).id) view = (pair()[0] || {}).id;
+  $('main').className = quiet === true ? '' : 'in';
+  $('main').innerHTML = views[page]();
+  if (page === 'Admin' && pin) boxes(0);
+  $('overall').innerHTML = page === 'Live' ? overall() : '';
+}
+function go(p) { page = p; who = ''; render(); }
+function profile(id) { who = id; render(); }
+function theme() {
+  var dark = document.documentElement.classList.toggle('dark');
+  $('theme').textContent = dark ? '☀️' : '🌙';
+  try { localStorage.setItem('dark', dark ? '1' : ''); } catch (e) {}
+}
+function busy(on) { $('load').style.display = on ? 'grid' : 'none'; }
+function note(t) { $('msg').innerHTML = '<span>' + esc(t) + '</span>'; setTimeout(function () { $('msg').innerHTML = ''; }, 3000); }
+function call(action, data, msg) {
+  busy(true);
+  google.script.run.withSuccessHandler(function (d) { busy(false); D = d; render(); note(msg); })
+    .withFailureHandler(function (e) { busy(false); note(e.message); }).admin(pin, action, data);
+}
+function login(e) {
+  e.preventDefault();
+  pin = e.target.pin.value;
+  busy(true);
+  google.script.run.withSuccessHandler(function () { busy(false); render(); })
+    .withFailureHandler(function (err) { busy(false); pin = ''; note(err.message); }).admin(pin, 'login', {});
+}
+function editTeam(id) { var f = $('teamForm'); f.elements.id.value = id; f.elements.name.value = byId(D.teams, id).name; f.elements.name.focus(); }
+function delTeam(id) {
+  var n = D.matches.filter(function (m) { return m.teamA === id || m.teamB === id; }).length;
+  if (confirm('Delete team ' + byId(D.teams, id).name + (n ? ' and its ' + n + ' saved matches?' : '?'))) call('delTeam', { id: id }, 'Team deleted');
+}
+function editMatch(key) {
+  var g = D.matches.filter(function (m) { return (m.batch || m.id) === key; }), m = g[0], f = $('matchForm');
+  ['date', 'teamA', 'teamB'].forEach(function (n) { f.elements[n].value = m[n]; });
+  f.elements.replace.value = key;
+  squad = toSquad(m);
+  $('total').value = g.length;
+  marks = g.map(function (x) { return winner(x) === x.teamA ? 'W' : 'L'; });
+  boxes(g.length);
+  f.parentNode.open = true;
+  f.scrollIntoView({ behavior: 'smooth' });
+  note('Change the results, then press Save matches');
+}
+function delMatch(id) { if (confirm('Delete this entry?')) call('delMatch', { id: id }, 'Deleted'); }
+function fill(s) {
+  var p = byId(D.players, s.value), f = s.form;
+  f.elements.name.value = p.name || ''; f.teamId.value = p.teamId || ''; f.info.value = p.info || ''; f.jersey.value = p.jersey || ''; f.role.value = p.role || '';
+}
+function send(e, action) {
+  e.preventDefault();
+  var f = e.target, d = {}, all = Array.prototype.slice.call(f.elements);
+  all.forEach(function (x) { if (x.name && x.type !== 'file' && x.type !== 'checkbox') d[x.name] = x.value; });
+  if (action === 'bulk') {
+    var inTeam = function (n) { return Object.keys(squad).filter(function (id) { return squad[id] === n && byId(D.players, id).id; }); };
+    var a = inTeam(0), b = inTeam(1);
+    if (!d.teamA || !d.teamB || d.teamA === d.teamB) return note('Select two different teams');
+    if (!a.length || !b.length) return note('Select players for both teams');
+    if (a.some(function (id) { return b.indexOf(id) >= 0; })) return note('A player cannot be in both teams');
+    if (!marks.length || marks.indexOf('') >= 0) return note('Mark W or L in every box');
+    d.playersA = a.join(','); d.playersB = b.join(','); d.results = marks.join('');
+  }
+  var file = f.photo && f.photo.files[0];
+  if (!file) return call(action, d, 'Saved');
+  if (file.size > 3e6) return note('Photo must be under 3 MB');
+  var rd = new FileReader();
+  rd.onload = function () { d.file = { name: file.name, type: file.type, data: rd.result.split(',')[1] }; call(action, d, 'Saved'); };
+  rd.readAsDataURL(file);
+}
+function refresh() {
+  google.script.run.withSuccessHandler(function (d) {
+    if (JSON.stringify(d) !== JSON.stringify(D)) { D = d; if (page !== 'Admin') render(true); }
+  }).withFailureHandler(function (e) { if (!D) $('main').textContent = e.message; }).getData();
+}
+try { if (localStorage.getItem('dark')) theme(); } catch (e) {}
+render();
+refresh();
+setInterval(function () { if (page !== 'Admin' && !document.hidden) refresh(); }, 20000);
+</script>
+</body>
+</html>
 function runner(ok, fail) {
   function send(fn, args) {
     fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
