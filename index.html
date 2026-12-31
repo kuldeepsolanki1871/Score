@@ -119,6 +119,23 @@ img{width:112px;height:112px;object-fit:cover;border-radius:50%}
 .zoom img{width:min(86vw,420px);height:min(86vw,420px);border-radius:16px;object-fit:contain;background:#fff}
 .adm form .detail{display:grid;grid-template-columns:22px 1fr 1fr;gap:6px;align-items:center;margin-bottom:10px}
 .detail select{grid-column:2/-1}
+/* compact */
+section{padding:10px 12px;margin-bottom:8px;border-radius:14px}
+input,select,textarea,button{padding:8px 10px}
+.adm summary{padding:11px 0;font-size:16px}
+.adm form{gap:8px}
+.adm form button{padding:10px}
+.adm form .box{width:38px;height:38px;padding:0;border-radius:8px}
+.chip{width:30px;height:30px;border-radius:7px;font-size:14px}
+.box small{font-size:10px}
+.adm form .tab,.adm form .tm,.adm form .pl{padding:6px 12px;font-size:15px}
+.adm form .detail{margin-bottom:6px}
+.vs b{font-size:36px}
+.board b{font-size:34px}
+.stats b{font-size:24px}
+.champ{padding:8px 0}.champ b{font-size:18px}
+.vs .tlogo{width:48px;height:48px}
+nav button{padding:8px 2px}
 </style>
 </head>
 <body>
@@ -138,7 +155,7 @@ setTimeout(function () {
 </script>
 <script>
 // Paste your /exec link here
-var API = 'https://script.google.com/macros/s/AKfycbzdysbB-dILGgnLXHKip7zZdNvRlKAadhSh6HoNihtX4xPz8KcF5NMmyecWvpPVBFlfnw/exec';
+var API = 'https://script.google.com/macros/s/AKfycbxq8VW0821ZtMUznTmtZVsAbHMmtHz9WUUxz9BtncYmsNnjN7y-0_bihhuW-jGYSTAmzQ/exec';
 function runner(ok, fail) {
   function send(fn, args) {
     fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
