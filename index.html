@@ -100,7 +100,19 @@ img{width:112px;height:112px;object-fit:cover;border-radius:50%}
 .who{padding:8px 14px}.who.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .make{width:100%;background:#ffd23f;color:#14203a;font-weight:800;margin-bottom:8px}
 .ov{position:relative}.pc{position:absolute;top:10px;font-size:13px;font-weight:700}
-.pc.a{left:14px}.pc.b{right:14px}
+.pc.l{left:14px}.pc.r{right:14px}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.confetti i{position:absolute;top:-16px;width:8px;height:14px;animation:fall 2.8s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+.seg{display:flex;gap:6px;padding:6px;margin-bottom:12px;background:var(--card);border:1px solid var(--line);border-radius:30px}
+.seg button{flex:1;border:0;border-radius:24px;font-weight:700;background:none}
+.seg .a.sel{background:var(--a);color:#fff}.seg .b.sel{background:var(--b);color:#fff}
+.rank{display:grid;grid-template-columns:28px 44px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rank .dp{width:44px;height:44px;font-size:18px}.rank small,.rank strong small{display:block;color:var(--mute);font-size:12px;font-weight:400}
+.rank strong{font-size:22px;text-align:center}.pos{text-align:center;font-size:18px}
+.meter{height:5px;border-radius:5px;background:var(--line);margin-top:4px}.meter i{display:block;height:5px;border-radius:5px;background:var(--acc)}
+.champ{text-align:center;padding:12px 0;border-top:1px solid var(--line)}.champ b{display:block;font-size:22px}.champ small,.champ span{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -120,7 +132,7 @@ setTimeout(function () {
 </script>
 <script>
 // Paste your /exec link here
-var API = 'https://script.google.com/macros/s/AKfycbzlfihSzjtjsBTd4pEaqIviwTfBf-GfeoyRqM2sWSv9t1XyMl9wtbBSQwKTatSrAKGpmg/exec';
+var API = 'https://script.google.com/macros/s/AKfycbx4fUX7l3BcysHhP4xska0MF4MGGZ6gxz__l36u7IorNdXkXMzpHo1OzV-OXugrmnzBqw/exec';
 function runner(ok, fail) {
   function send(fn, args) {
     fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
@@ -176,13 +188,12 @@ function avatar(p, big) {
   return p.photo ? '<img class="' + c + '" alt="" src="https://drive.google.com/thumbnail?sz=w300&id=' + encodeURIComponent(p.photo) + '">'
     : '<span class="' + c + '">' + esc((p.name || '?').charAt(0).toUpperCase()) + '</span>';
 }
+function order() { return pair()[1] && pair()[1].id === view ? [1, 0] : [0, 1].slice(0, pair().length); }
 function vs(values, label) {
-  return '<div class="vs">' + pair().map(function (t, i) {
+  return '<div class="vs">' + order().map(function (i) {
+    var t = pair()[i];
     return '<div class="' + (i ? 'b' : 'a') + '">' + esc(t.name) + '<b>' + values[i] + '</b><small>' + label + '</small></div>';
   }).join('') + '</div>';
-}
-function viewPicker() {
-  return '<section><label>View as <select onchange="view=this.value;render()">' + options(D.teams, '', view) + '</select></label></section>';
 }
 function dayCard(d) {
   var list = ordered().filter(function (m) { return m.date === d; }), r = teamRec(list, view);
@@ -232,21 +243,6 @@ function weekOf(d) {
   var t = new Date(d + 'T00:00:00Z');
   t.setUTCDate(t.getUTCDate() - (t.getUTCDay() + 6) % 7);
   return t.toISOString().slice(0, 10);
-}
-function weekly(count) {
-  var keys = dates().map(weekOf).filter(function (w, i, a) { return a.indexOf(w) === i; }).slice(0, count);
-  return card('📅 Weekly champion', keys.map(function (k) {
-    var list = D.matches.filter(function (m) { return weekOf(m.date) === k; });
-    var t = D.teams.map(function (x) { return { name: x.name, w: teamRec(list, x.id).w }; }).sort(function (a, b) { return b.w - a.w; });
-    var champ = t[1] && t[0].w === t[1].w ? 'Tied' : esc((t[0] || {}).name) + ' (' + (t[0] || {}).w + ' wins)';
-    var best = ranking(list)[0];
-    return row('Week of ' + nice(k) + (best ? '<br><small>Best player: ' + pname(best.id) + '</small>' : ''), champ);
-  }).join(''));
-}
-function leaderboard() {
-  return card('🏆 Leaderboard', ranking().map(function (x, i) {
-    return row((i + 1) + '. ' + pname(x.id) + '<br><small>Streak ' + x.now + ' · Best ' + x.best + '</small>', x.w + ' wins · ' + x.pct + '%');
-  }).join(''));
 }
 function bestPairs() {
   var p = {};
@@ -307,14 +303,76 @@ function shrink(file, done) {
   img.onerror = function () { note('Could not read this photo'); };
   img.src = URL.createObjectURL(file);
 }
+var partied = false;
+function today() {
+  var n = new Date(), p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+}
+function fanfare() {
+  try {
+    var A = window.AudioContext || window.webkitAudioContext, ac = new A();
+    var play = function () {
+      [523, 659, 784, 1047].forEach(function (f, i) {
+        var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.15;
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + (i === 3 ? 0.8 : 0.2));
+        o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.9);
+      });
+    };
+    if (ac.state === 'running') return play();
+    document.addEventListener('click', function () { ac.resume().then(play); }, { once: true });
+  } catch (e) {}
+}
+function party() {
+  var d = dates()[0];
+  if (!d || pair().length < 2) return;
+  var list = D.matches.filter(function (m) { return m.date === d; }), w = pair().map(function (t) { return teamRec(list, t.id).w; });
+  if (w[0] === w[1]) return;
+  partied = true;
+  fanfare();
+  try {
+    var box = document.createElement('div'), colors = ['var(--' + (w[0] > w[1] ? 'a' : 'b') + ')', '#ffd23f', '#22c55e'];
+    box.className = 'confetti';
+    for (var i = 0; i < 80; i++) {
+      var s = document.createElement('i');
+      s.style.cssText = 'left:' + Math.random() * 100 + '%;background:' + colors[i % 3] + ';animation-delay:' + Math.random() * 1.2 + 's';
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4500);
+  } catch (e) {}
+}
+function viewPicker() {
+  return '<div class="seg">' + pair().map(function (t, i) {
+    return '<button class="' + (i ? 'b' : 'a') + (t.id === view ? ' sel' : '') + '" onclick="view=\'' + t.id + '\';render()">' + esc(t.name) + '</button>';
+  }).join('') + '</div>';
+}
+function rankRow(medal, pic, name, sub, value, pct) {
+  return '<div class="rank"><b class="pos">' + medal + '</b>' + pic + '<div><b>' + name + '</b><small>' + sub + '</small><div class="meter"><i style="width:' + pct + '%"></i></div></div><strong>' + value + '</strong></div>';
+}
+function leaderboard() {
+  return card('🏆 Leaderboard', ranking().map(function (x, i) {
+    return rankRow(['🥇', '🥈', '🥉'][i] || i + 1, avatar(byId(D.players, x.id)), pname(x.id), '🔥 Streak ' + x.now + ' · Best ' + x.best, x.w + '<small>wins</small>', x.pct);
+  }).join(''));
+}
+function weekly(count) {
+  var keys = dates().map(weekOf).filter(function (w, i, a) { return a.indexOf(w) === i; }).slice(0, count);
+  return card('📅 Weekly champion', keys.map(function (k) {
+    var list = D.matches.filter(function (m) { return weekOf(m.date) === k; });
+    var t = D.teams.map(function (x) { return { name: x.name, w: teamRec(list, x.id).w }; }).sort(function (a, b) { return b.w - a.w; });
+    var best = ranking(list)[0], tied = t[1] && t[0].w === t[1].w;
+    return '<div class="champ"><small>Week of ' + nice(k) + '</small><b>' + (tied ? '🤝 Tied' : '🏆 ' + esc((t[0] || {}).name)) + '</b><span>' +
+      (t[0] || {}).w + ' wins' + (best ? ' · Best player: ' + pname(best.id) : '') + '</span></div>';
+  }).join(''));
+}
 var views = {
   Live: function () {
     var d = dates()[0];
     return d ? viewPicker() + dayCard(d) + playerOfDay() + weekly(1) : '<section>No matches yet.</section>';
   },
   Result: function () {
-    return viewPicker() + '<section><input type="date" aria-label="Date" value="' + filter + '" onchange="filter=this.value;render()"> ' +
-      link('Show all', "filter='';render()") + '</section>' +
+    return viewPicker() + '<section><input type="date" aria-label="Date" value="' + (filter || today()) + '" onchange="filter=this.value;render()"> ' +
+      link('Show all', "filter='';render()") + (filter ? '' : ' <span class="mute">· showing all dates</span>') + '</section>' +
       (dates().filter(function (d) { return !filter || d === filter; }).map(dayCard).join('') || '<section>No matches on this date.</section>');
   },
   Stats: function () {
@@ -337,7 +395,7 @@ var views = {
     squad = toSquad(last);
     var seen = {}, saved = ordered().reverse().filter(function (m) { var k = m.batch || m.id; return seen[k] ? false : (seen[k] = true); });
     return card('➕ Match results', form('bulk',
-        '<input type="hidden" name="replace"><input type="date" name="date" required>' +
+        '<input type="hidden" name="replace"><input type="date" name="date" value="' + today() + '" required>' +
         '<div id="tabs" class="teams"></div>' +
         '<input type="number" min="1" max="50" id="total" placeholder="Total matches today" oninput="boxes(this.value)" required><div id="boxes" class="chips"></div>' + '<input type="hidden" name="teamA" value="' + esc(last.teamA) + '"><input type="hidden" name="teamB" value="' + esc(last.teamB) + '"><div id="squad"></div>', 'Save matches', 'matchForm')) +
       card('👥 Team', form('team', '<select name="id">' + options(D.teams, 'New team') + '</select><input name="name" placeholder="Team name" required>', 'Save team', 'teamForm') +
@@ -346,7 +404,8 @@ var views = {
         '<input name="jersey" inputmode="numeric" placeholder="Jersey number"><input name="role" placeholder="Role (Setter, Attacker, Libero)"><select name="teamId" required>' + options(D.teams, 'Select team') + '</select><textarea name="info" placeholder="Other details (age etc.)"></textarea><label>Photo <input type="file" name="photo" accept="image/*"></label>', 'Save player') + playerList('editPlayer')) +
       card('📋 Saved entries', saved.map(function (m) {
         var g = m.batch ? D.matches.filter(function (x) { return x.batch === m.batch; }) : [m], a = teamRec(g, m.teamA);
-        return '<div class="row"><span>' + nice(m.date) + ' · ' + team(m.teamA) + ' ' + a.w + ' - ' + a.l + ' ' + team(m.teamB) + '</span>' + '<span>' + link('Edit', "editMatch('" + (m.batch || m.id) + "')") + ' &nbsp; ' + link('Delete', "delMatch('" + (m.batch || m.id) + "')") + '</span>' + '</div>';
+        var rev = m.teamB === view, first = rev ? m.teamB : m.teamA, second = rev ? m.teamA : m.teamB;
+        return '<div class="row"><span>' + nice(m.date) + ' · ' + team(first) + ' ' + (rev ? a.l : a.w) + ' - ' + (rev ? a.w : a.l) + ' ' + team(second) + '</span>' + '<span>' + link('Edit', "editMatch('" + (m.batch || m.id) + "')") + ' &nbsp; ' + link('Delete', "delMatch('" + (m.batch || m.id) + "')") + '</span>' + '</div>';
       }).join('')) +
       card('⚙️ Settings', form('settings', '<label>App name<input name="title" value="' + esc(c.title || 'Volleyball') + '" required></label>' +
         '<label>Team 1 colour<input type="color" name="colorA" value="' + esc(c.colorA || '#1d5fd0') + '"></label><label>Team 2 colour<input type="color" name="colorB" value="' + esc(c.colorB || '#d24f10') + '"></label>', 'Save settings')) + '<p class="mute center">Script version: ' + esc(D.v || 'old') + '</p>';
@@ -414,11 +473,11 @@ function mark(i) {
 function overall() {
   if (pair().length < 2) return '';
   var w = pair().map(function (t) { return teamRec(D.matches, t.id).w; });
-  var pc = pair().map(function (t, i) {
-    var r = teamRec(D.matches, t.id);
-    return '<span class="pc ' + (i ? 'b' : 'a') + '">' + (r.m ? Math.round(r.w * 100 / r.m) : 0) + '%</span>';
+  var pc = order().map(function (i, pos) {
+    var t = pair()[i], r = teamRec(D.matches, t.id);
+    return '<span class="pc ' + (pos ? 'r ' : 'l ') + (i ? 'b' : 'a') + '">' + (r.m ? Math.round(r.w * 100 / r.m) : 0) + '%</span>';
   }).join('');
-  return '<section class="ov">' + pc + '<h2>Overall matches</h2>' + vs(w, 'won') + '<div class="bar"><i style="flex:' + w[0] + '"></i><i style="flex:' + w[1] + '"></i></div></section>';
+  return '<section class="ov">' + pc + '<h2>Overall matches</h2>' + vs(w, 'won') + '<div class="bar">' + order().map(function (i) { return '<i style="flex:' + w[i] + ';background:var(--' + (i ? 'b' : 'a') + ')"></i>'; }).join('') + '</div></section>';
 }
 function render(quiet) {
   $('theme').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
@@ -436,6 +495,7 @@ function render(quiet) {
   $('main').innerHTML = views[page]();
   if (page === 'Admin' && pin) boxes(0);
   $('overall').innerHTML = page === 'Live' ? overall() : '';
+  if (page === 'Live' && !partied) party();
 }
 function go(p) { page = p; who = ''; render(); }
 function profile(id) { who = id; render(); }
