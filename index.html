@@ -113,6 +113,10 @@ img{width:112px;height:112px;object-fit:cover;border-radius:50%}
 .rank strong{font-size:22px;text-align:center}.pos{text-align:center;font-size:18px}
 .meter{height:5px;border-radius:5px;background:var(--line);margin-top:4px}.meter i{display:block;height:5px;border-radius:5px;background:var(--acc)}
 .champ{text-align:center;padding:12px 0;border-top:1px solid var(--line)}.champ b{display:block;font-size:22px}.champ small,.champ span{color:var(--mute)}
+.tlogo{width:28px;height:28px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid var(--line);vertical-align:middle;margin-right:6px;cursor:pointer}
+.vs .tlogo{display:block;width:64px;height:64px;margin:0 auto 4px}
+.zoom{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.85);display:grid;place-content:center}
+.zoom img{width:min(86vw,420px);height:min(86vw,420px);border-radius:16px;object-fit:contain;background:#fff}
 </style>
 </head>
 <body>
@@ -132,7 +136,7 @@ setTimeout(function () {
 </script>
 <script>
 // Paste your /exec link here
-var API = 'https://script.google.com/macros/s/AKfycbx4fUX7l3BcysHhP4xska0MF4MGGZ6gxz__l36u7IorNdXkXMzpHo1OzV-OXugrmnzBqw/exec';
+var API = 'https://script.google.com/macros/s/AKfycbz8c2F8ba4SSlm0pzzXI-XNCdNM75D-slETVR14bHefkItsGBuJkbXsNgfr3DtfXpj_1A/exec';
 function runner(ok, fail) {
   function send(fn, args) {
     fetch(API, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
@@ -154,7 +158,24 @@ var D, page = 'Live', filter = '', who = '', pin = '', view = '', marks = [], op
 var $ = function (i) { return document.getElementById(i); };
 function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 function byId(l, id) { return l.filter(function (x) { return x.id === id; })[0] || {}; }
-function team(id) { return esc(byId(D.teams, id).name); }
+function logo(t) {
+  return t && t.logo ? '<img class="tlogo" alt="" src="https://drive.google.com/thumbnail?sz=w200&id=' + encodeURIComponent(t.logo) + '">' : '';
+}
+function tlabel(t) { return logo(t) + esc(t.name); }
+try {
+  document.addEventListener('click', function (e) {
+    var x = e.target;
+    if (x.className === 'zoom') return x.remove();
+    if (x.className !== 'tlogo' || x.closest('button')) return;
+    var z = document.createElement('div'), img = document.createElement('img');
+    z.className = 'zoom';
+    img.src = x.src.replace('w200', 'w800');
+    img.style.pointerEvents = 'none';
+    z.appendChild(img);
+    document.body.appendChild(z);
+  });
+} catch (e) {}
+function team(id) { return tlabel(byId(D.teams, id)); }
 function pair() {
   var m = ordered().pop();
   var p = m ? [m.teamA, m.teamB].map(function (id) { return byId(D.teams, id); }).filter(function (t) { return t.id; }) : [];
@@ -192,7 +213,7 @@ function order() { return pair()[1] && pair()[1].id === view ? [1, 0] : [0, 1].s
 function vs(values, label) {
   return '<div class="vs">' + order().map(function (i) {
     var t = pair()[i];
-    return '<div class="' + (i ? 'b' : 'a') + '">' + esc(t.name) + '<b>' + values[i] + '</b><small>' + label + '</small></div>';
+    return '<div class="' + (i ? 'b' : 'a') + '">' + tlabel(t) + '<b>' + values[i] + '</b><small>' + label + '</small></div>';
   }).join('') + '</div>';
 }
 function dayCard(d) {
@@ -291,14 +312,15 @@ function badges(id) {
   return '<div class="chips">' + b.join('') + '</div>';
 }
 function keep() { try { localStorage.setItem('cache', JSON.stringify(D)); } catch (e) {} }
-function shrink(file, done) {
+function shrink(file, done, type) {
+  type = type || 'image/jpeg';
   var img = new Image();
   img.onload = function () {
     var k = Math.min(1, 500 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(img.src);
-    done({ name: 'player.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.8).split(',')[1] });
+    done({ name: type === 'image/png' ? 'logo.png' : 'player.jpg', type: type, data: c.toDataURL(type, 0.8).split(',')[1] });
   };
   img.onerror = function () { note('Could not read this photo'); };
   img.src = URL.createObjectURL(file);
@@ -344,7 +366,7 @@ function party() {
 }
 function viewPicker() {
   return '<div class="seg">' + pair().map(function (t, i) {
-    return '<button class="' + (i ? 'b' : 'a') + (t.id === view ? ' sel' : '') + '" onclick="view=\'' + t.id + '\';render()">' + esc(t.name) + '</button>';
+    return '<button class="' + (i ? 'b' : 'a') + (t.id === view ? ' sel' : '') + '" onclick="view=\'' + t.id + '\';render()">' + tlabel(t) + '</button>';
   }).join('') + '</div>';
 }
 function rankRow(medal, pic, name, sub, value, pct) {
@@ -359,9 +381,9 @@ function weekly(count) {
   var keys = dates().map(weekOf).filter(function (w, i, a) { return a.indexOf(w) === i; }).slice(0, count);
   return card('📅 Weekly champion', keys.map(function (k) {
     var list = D.matches.filter(function (m) { return weekOf(m.date) === k; });
-    var t = D.teams.map(function (x) { return { name: x.name, w: teamRec(list, x.id).w }; }).sort(function (a, b) { return b.w - a.w; });
+    var t = D.teams.map(function (x) { return { name: x.name, logo: x.logo, w: teamRec(list, x.id).w }; }).sort(function (a, b) { return b.w - a.w; });
     var best = ranking(list)[0], tied = t[1] && t[0].w === t[1].w;
-    return '<div class="champ"><small>Week of ' + nice(k) + '</small><b>' + (tied ? '🤝 Tied' : '🏆 ' + esc((t[0] || {}).name)) + '</b><span>' +
+    return '<div class="champ"><small>Week of ' + nice(k) + '</small><b>' + (tied ? '🤝 Tied' : '🏆 ' + tlabel(t[0] || {})) + '</b><span>' +
       (t[0] || {}).w + ' wins' + (best ? ' · Best player: ' + pname(best.id) : '') + '</span></div>';
   }).join(''));
 }
@@ -398,8 +420,8 @@ var views = {
         '<input type="hidden" name="replace"><input type="date" name="date" value="' + today() + '" required>' +
         '<div id="tabs" class="teams"></div>' +
         '<input type="number" min="1" max="50" id="total" placeholder="Total matches today" oninput="boxes(this.value)" required><div id="boxes" class="chips"></div>' + '<input type="hidden" name="teamA" value="' + esc(last.teamA) + '"><input type="hidden" name="teamB" value="' + esc(last.teamB) + '"><div id="squad"></div>', 'Save matches', 'matchForm')) +
-      card('👥 Team', form('team', '<select name="id">' + options(D.teams, 'New team') + '</select><input name="name" placeholder="Team name" required>', 'Save team', 'teamForm') +
-        D.teams.map(function (t) { return '<div class="row"><span>' + esc(t.name) + '</span><span>' + link('Edit', "editTeam('" + t.id + "')") + ' &nbsp; ' + link('Delete', "delTeam('" + t.id + "')") + '</span></div>'; }).join('')) +
+      card('👥 Team', form('team', '<select name="id">' + options(D.teams, 'New team') + '</select><input name="name" placeholder="Team name" required><label>Team logo (PNG) <input type="file" name="photo" accept="image/png,image/*"></label>', 'Save team', 'teamForm') +
+        D.teams.map(function (t) { return '<div class="row"><span>' + tlabel(t) + '</span><span>' + link('Edit', "editTeam('" + t.id + "')") + ' &nbsp; ' + link('Delete', "delTeam('" + t.id + "')") + '</span></div>'; }).join('')) +
       card('🧑 Player', form('player', '<select id="playerPick" name="id" onchange="fill(this)">' + options(D.players, 'New player') + '</select><input name="name" placeholder="Player name" required>' +
         '<input name="jersey" inputmode="numeric" placeholder="Jersey number"><input name="role" placeholder="Role (Setter, Attacker, Libero)"><select name="teamId" required>' + options(D.teams, 'Select team') + '</select><textarea name="info" placeholder="Other details (age etc.)"></textarea><label>Photo <input type="file" name="photo" accept="image/*"></label>', 'Save player') + playerList('editPlayer')) +
       card('📋 Saved entries', saved.map(function (m) {
@@ -445,7 +467,7 @@ function drawSquad() {
   var ids = [e.teamA && e.teamA.value, e.teamB && e.teamB.value];
   $('squad').innerHTML = '<p class="mute">Tap a team, then tap its players.</p><div class="small">' + D.teams.map(function (t) {
     var i = ids.indexOf(t.id);
-    return '<button type="button" class="tm ' + (i === 0 ? 'a' : i === 1 ? 'b' : '') + (i === side ? ' sel' : '') + '" onclick="useTeam(\'' + t.id + '\')">' + esc(t.name) + '</button>';
+    return '<button type="button" class="tm ' + (i === 0 ? 'a' : i === 1 ? 'b' : '') + (i === side ? ' sel' : '') + '" onclick="useTeam(\'' + t.id + '\')">' + tlabel(t) + '</button>';
   }).join('') + '</div><div class="small">' + D.players.map(function (p) {
     var i = squad[p.id];
     return '<button type="button" class="pl ' + (i === 0 ? 'a' : i === 1 ? 'b' : '') + '" onclick="usePlayer(\'' + p.id + '\')">' + (i === undefined ? '' : '✓ ') + esc(p.name) + '</button>';
@@ -485,7 +507,7 @@ function render(quiet) {
     return '<button class="' + (n === page ? 'on' : '') + '" onclick="go(\'' + n + '\')">' + n + '</button>';
   }).join('');
   if (!D) return;
-  if (D.v !== 4) note('Apps Script is old: paste new Code.gs and deploy a New version');
+  if (D.v !== 5) note('Apps Script is old: paste new Code.gs and deploy a New version');
   var c = D.settings || {}, st = document.documentElement.style;
   if (c.colorA) st.setProperty('--a', c.colorA);
   if (c.colorB) st.setProperty('--b', c.colorB);
@@ -555,7 +577,7 @@ function send(e, action) {
   }
   var file = f.photo && f.photo.files[0];
   if (!file) return call(action, d, 'Saved');
-  shrink(file, function (small) { d.file = small; call(action, d, 'Saved'); });
+  shrink(file, function (small) { d.file = small; call(action, d, 'Saved'); }, action === 'team' ? 'image/png' : 'image/jpeg');
 }
 function refresh() {
   google.script.run.withSuccessHandler(function (d) {
